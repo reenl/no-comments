@@ -1,59 +1,56 @@
 # no-comments
 
-Zero-tolerance comment linter for Rust source. Every comment — line, block, and doc —
-is an error. The rule behind it: **codify invariants instead of commenting them**
-(extracted from [git-server ADR 0003](https://github.com/reenl/git-server)); see
-[`no-comments.md`](no-comments.md) and [`docs/adr/0001-zero-tolerance.md`](docs/adr/0001-zero-tolerance.md).
+Zero-tolerance comment linter for Rust. Every comment — `//`, `/* */`, `///`, `//!` —
+is an error. Invariants get codified in code; if they can't, the problem bubbles up to
+the user. Never a comment, never a workaround.
 
-The diagnostic is addressed to the AI agent doing the work: no workarounds, solve the
-invariant in code, and if it can't be solved in code, bubble the problem up to the
-user — never write it down in a comment.
+Rule: [`no-comments.md`](no-comments.md) · Why zero-tolerance:
+[ADR 0001](docs/adr/0001-zero-tolerance.md)
 
 ## Install
-
-Private repo, so no crates.io:
 
 ```sh
 cargo install --git https://github.com/reenl/rust-no-comments
 ```
 
-## Use
+## Quick start
 
 ```sh
-no-comments check            # scan the current directory
-no-comments check src tests  # scan specific paths
-no-comments check --config policy/no-comments.toml
+cd your-rust-repo
+no-comments check              # scan the current directory
+no-comments check src tests    # or specific paths
 ```
 
-The scanner is literal-aware (rustc's own lexer via `ra-ap-rustc_lexer`), so
-comment-like text inside string, raw-string, byte-string, and char literals never
-false-positives. Nested and unterminated block comments are handled correctly.
+Violations look like this:
 
-Exit codes: `0` clean, `1` findings, `2` the analysis could not be trusted
-(unreadable file, invalid UTF-8, invalid config).
+```
+error[no-comments]: src/foo.rs:42
+  // callers hold the workspace lock
 
-## Configuration
+No workarounds — these comments must not exist. Solve them in code: type-level
+guarantee first, runtime check second. If you cannot solve them in code, bubble
+the problem up to the user.
+```
 
-One knob, `no-comments.toml` in the working directory (or `--config`):
+Exit codes: `0` clean · `1` violations · `2` analysis could not run (bad file,
+invalid UTF-8, invalid config).
+
+## Exclude generated or upstream sources
+
+`no-comments.toml` in the repo root (or pass `--config`):
 
 ```toml
 exclude = ["generated/**", "vendor/**"]
 ```
 
-Gitignore-style patterns, matched relative to each scanned root. Use it for
-generated or upstream-preserved sources only. There are no budgets, no categories,
-and no in-file suppression — by design (see the ADR).
+Gitignore-style patterns. That's the only knob — no budgets, no suppression
+comments, by design.
 
-## Dogfooding
-
-This repo passes its own check (`no-comments check` exits 0 with only
-`tests/fixtures/**` excluded — fixture data, not source). Help text lives in clap
-attributes, not doc comments.
-
-## Development
+## Wire into CI
 
 ```sh
-cargo test
-cargo clippy --all-targets -- -D warnings
-cargo fmt --check
+no-comments check || exit 1
 ```
+
+Comment-like text inside string/raw/byte/char literals never false-positives;
+the scanner uses rustc's own lexer.
