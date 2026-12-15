@@ -19,18 +19,24 @@ For every comment, pick exactly one of:
 1. **Delete it** — it restates the code, or narrates a design that no longer exists.
 2. **Move it** — it carries an externally-sourced fact (how a third-party system behaves);
    relocate to `docs/` or the issue tracker.
-3. **File an issue** — it states an invariant ("callers hold the workspace lock",
+3. **Codify it** — it states an invariant ("callers hold the workspace lock",
    "must be one compare-and-swap transaction", "call foo first"). An invariant in prose
-   is a defect with a workaround attached; the fix is a ticket to make the invariant
-   impossible to violate (types, checks, structure), then delete the comment.
+   is a defect with a workaround attached: solve it in code — type-level guarantee
+   first, runtime check second — and delete the comment.
 
 ## When the linter flags a comment
 
 No workarounds are allowed. Do not silence the lint, do not reword the comment to slip
-past it, and do not keep the comment with a `// allow` marker. File the issue that
-codifies the invariant and delete the comment in the same change.
+past it, and do not keep the comment with a suppression marker. Solve the invariant in
+the same change; if you cannot solve it in code, bubble the problem up to the user —
+never write it down in a comment.
+
+## Enforcement
+
+The [`no-comments`](https://github.com/reenl/rust-no-comments) binary enforces this
+mechanically: `no-comments check` in CI, exit 1 on any comment.
 
 ## Completion criterion
 
-Zero comments in the diff except single-line function summaries; every removed
-invariant has an issue attached.
+`no-comments check` exits 0; every removed invariant is codified in code or bubbled
+up to the user.
