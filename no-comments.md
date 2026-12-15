@@ -9,8 +9,9 @@ Type-level guarantee first, runtime check second, comment last. A comment adds c
 for a reader who already understands the code; it does not explain what the code does,
 and it does not explain why wrong code is still allowed to exist.
 
-Target density: roughly one comment per 10k lines. A single line summarising a large
-function's shape is acceptable; multi-line comments are effectively never acceptable.
+There is no density target and no allowance: every comment is a violation. The earlier
+"roughly one comment per 10k lines" budget was replaced by zero tolerance — budgets are
+how corpora grow back.
 
 ## What to do with a comment
 
