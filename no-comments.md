@@ -1,0 +1,36 @@
+# Rule: codify invariants instead of commenting them
+
+Source: extracted from git-server ADR 0003. Apply this rule to any repo an AI agent
+writes code in.
+
+## The order
+
+Type-level guarantee first, runtime check second, comment last. A comment adds context
+for a reader who already understands the code; it does not explain what the code does,
+and it does not explain why wrong code is still allowed to exist.
+
+Target density: roughly one comment per 10k lines. A single line summarising a large
+function's shape is acceptable; multi-line comments are effectively never acceptable.
+
+## What to do with a comment
+
+For every comment, pick exactly one of:
+
+1. **Delete it** — it restates the code, or narrates a design that no longer exists.
+2. **Move it** — it carries an externally-sourced fact (how a third-party system behaves);
+   relocate to `docs/` or the issue tracker.
+3. **File an issue** — it states an invariant ("callers hold the workspace lock",
+   "must be one compare-and-swap transaction", "call foo first"). An invariant in prose
+   is a defect with a workaround attached; the fix is a ticket to make the invariant
+   impossible to violate (types, checks, structure), then delete the comment.
+
+## When the linter flags a comment
+
+No workarounds are allowed. Do not silence the lint, do not reword the comment to slip
+past it, and do not keep the comment with a `// allow` marker. File the issue that
+codifies the invariant and delete the comment in the same change.
+
+## Completion criterion
+
+Zero comments in the diff except single-line function summaries; every removed
+invariant has an issue attached.
