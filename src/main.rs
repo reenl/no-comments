@@ -55,9 +55,9 @@ fn main() -> ExitCode {
     };
 
     let all = match no_comments::check(&paths, &config) {
-        Ok(all) => all,
+        Ok(no_comments::Violations(all)) => all,
         Err(errors) => {
-            for e in &errors {
+            for no_comments::AnalysisError(e) in &errors {
                 eprintln!("error: {e}");
             }
             return ExitCode::from(EXIT_ERROR);

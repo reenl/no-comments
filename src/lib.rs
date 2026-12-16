@@ -38,6 +38,12 @@ pub struct FileFindings {
     pub findings: Vec<Finding>,
 }
 
+#[derive(Debug, Clone)]
+pub struct Violations(pub Vec<FileFindings>);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AnalysisError(pub String);
+
 #[derive(serde::Deserialize, Debug, Default)]
 #[serde(deny_unknown_fields, default)]
 pub struct Config {
@@ -54,12 +60,9 @@ pub fn load_config(path: &Path) -> Result<Config, String> {
     toml::from_str(&text).map_err(|e| format!("invalid config {}: {e}", path.display()))
 }
 
-/// Scan every `.rs` file under `paths`, honouring `config.exclude`.
-/// Returns files that carry findings; analysis errors (unreadable file,
-/// invalid exclude pattern) come back as a `Vec<String>` in the `Err` case.
-pub fn check(paths: &[PathBuf], config: &Config) -> Result<Vec<FileFindings>, Vec<String>> {
+pub fn check(paths: &[PathBuf], config: &Config) -> Result<Violations, Vec<AnalysisError>> {
     let mut all: Vec<FileFindings> = Vec::new();
-    let mut errors: Vec<String> = Vec::new();
+    let mut errors: Vec<AnalysisError> = Vec::new();
 
     for root in paths {
         scan_root(root, &config.exclude, &mut all, &mut errors);
@@ -68,19 +71,19 @@ pub fn check(paths: &[PathBuf], config: &Config) -> Result<Vec<FileFindings>, Ve
     if !errors.is_empty() {
         return Err(errors);
     }
-    Ok(all)
+    Ok(Violations(all))
 }
 
 fn scan_root(
     root: &Path,
     exclude: &[String],
     all: &mut Vec<FileFindings>,
-    errors: &mut Vec<String>,
+    errors: &mut Vec<AnalysisError>,
 ) {
     let matcher = match build_matcher(root, exclude) {
         Ok(m) => m,
         Err(e) => {
-            errors.push(e);
+            errors.push(AnalysisError(e));
             return;
         }
     };
@@ -98,7 +101,7 @@ fn scan_root(
         let entry = match entry {
             Ok(e) => e,
             Err(e) => {
-                errors.push(format!("walk error: {e}"));
+                errors.push(AnalysisError(format!("walk error: {e}")));
                 continue;
             }
         };
@@ -136,12 +139,15 @@ fn scan_file(
     root: &Path,
     path: &Path,
     all: &mut Vec<FileFindings>,
-    errors: &mut Vec<String>,
+    errors: &mut Vec<AnalysisError>,
 ) {
     let source = match std::fs::read_to_string(path) {
         Ok(s) => s,
         Err(e) => {
-            errors.push(format!("cannot read {}: {e}", path.display()));
+            errors.push(AnalysisError(format!(
+                "cannot read {}: {e}",
+                path.display()
+            )));
             return;
         }
     };
