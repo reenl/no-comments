@@ -34,7 +34,7 @@ never write it down in a comment.
 
 ## Enforcement
 
-The [`no-comments`](https://github.com/reenl/rust-no-comments) binary enforces this
+The [`no-comments`](https://github.com/reenl/no-comments) binary enforces this
 mechanically: `no-comments check` in CI, exit 1 on any comment.
 
 ## Completion criterion

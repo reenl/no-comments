@@ -10,7 +10,7 @@ Rule: [`no-comments.md`](no-comments.md) · Why zero-tolerance:
 ## Install
 
 ```sh
-cargo install --git https://github.com/reenl/rust-no-comments
+cargo install --git https://github.com/reenl/no-comments
 ```
 
 ## Quick start
