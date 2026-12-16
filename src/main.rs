@@ -15,9 +15,9 @@ in code, bubble the problem up to the user.";
 #[derive(Parser)]
 #[command(
     name = "no-comments",
-    about = "Zero-tolerance comment linter for Rust source. \
-              The rule: codify invariants instead of commenting them \
-              (see no-comments.md)."
+    about = "Zero-tolerance comment linter for Rust, TypeScript and Vue \
+              source. The rule: codify invariants instead of commenting \
+              them (see no-comments.md)."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -26,7 +26,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    #[command(about = "Scan .rs files for comments. With no paths, scans the current directory.")]
+    #[command(
+        about = "Scan .rs, .ts, .js and .vue files for comments. With no paths, scans the current directory."
+    )]
     Check {
         #[arg(help = "Files or directories to scan.")]
         paths: Vec<PathBuf>,
@@ -35,12 +37,22 @@ enum Command {
             help = "Config file (default: no-comments.toml in the current directory)."
         )]
         config: Option<PathBuf>,
+        #[arg(
+            long,
+            help = "Exit with code 2 when a file failed to parse and was not checked. \
+                    Only effective when no comment findings were made."
+        )]
+        fail_on_parse_error: bool,
     },
 }
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let Command::Check { paths, config } = cli.command;
+    let Command::Check {
+        paths,
+        config,
+        fail_on_parse_error,
+    } = cli.command;
 
     let paths: Vec<PathBuf> = if paths.is_empty() {
         vec![PathBuf::from(".")]
@@ -65,7 +77,11 @@ fn main() -> ExitCode {
     };
 
     let total: usize = all.iter().map(|f| f.findings.len()).sum();
+    let parse_failures: usize = all.iter().map(|f| f.warnings.len()).sum();
     for file in &all {
+        for warning in &file.warnings {
+            println!("warning[no-comments]: {}: {warning}", file.path);
+        }
         for finding in &file.findings {
             println!("error[no-comments]: {}:{}", file.path, finding.line);
             for text_line in finding.text.lines() {
@@ -79,6 +95,8 @@ fn main() -> ExitCode {
         println!();
         println!("{total} comment(s) violate the no-comments rule.");
         ExitCode::from(EXIT_FINDINGS)
+    } else if fail_on_parse_error && parse_failures > 0 {
+        ExitCode::from(EXIT_ERROR)
     } else {
         ExitCode::from(EXIT_CLEAN)
     }
