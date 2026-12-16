@@ -16,7 +16,7 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
       - run: cargo run --quiet -- check
-      - name: Verify the published git install agrees
+      - name: Verify the install path agrees
         run: |
-          cargo install --git https://github.com/reenl/rust-no-comments --locked
+          cargo install --path . --locked
           no-comments check
